@@ -1,8 +1,6 @@
 name: Build APK
 on:
   workflow_dispatch:
-  push:
-    branches: [ main ]
 jobs:
   build:
     runs-on: ubuntu-latest
@@ -15,6 +13,27 @@ jobs:
         with:
           distribution: temurin
           java-version: 17
+      - name: Crear archivos de la app
+        run: |
+          cat > package.json <<'EOF'
+          {"name":"english-pro-ai","version":"1.0.0","dependencies":{"@capacitor/android":"^6.0.0","@capacitor/core":"^6.0.0"},"devDependencies":{"@capacitor/cli":"^6.0.0"}}
+          EOF
+          cat > capacitor.config.json <<'EOF'
+          {"appId":"com.celulareselprofe.englishpro","appName":"English Pro AI","webDir":"www"}
+          EOF
+          mkdir -p www
+          cat > www/index.html <<'EOF'
+          <!doctype html><html lang="es"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>English Pro AI</title><style>body{margin:0;background:#000;color:#fff;font-family:Arial;text-align:center;padding:20px}button{background:#151515;color:#fff;border:1px solid #444;border-radius:20px;padding:20px;margin:10px;width:92%;font-size:20px}.word{opacity:.35}.word.on{opacity:1;color:#ffd54a;font-weight:bold;font-size:24px}input{width:85%;padding:15px;border-radius:12px;font-size:18px}.bar{height:16px;background:#222;border-radius:9px;overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#00c6ff,#ffd54a)}</style></head><body><h1>English Pro AI 🇺🇸</h1><div id="home"><button onclick="speakMode()">🎙️ Hablar con instructora</button><button onclick="writeMode()">✍️ Escribir y leer</button><button onclick="progress()">🏆 Mi avance</button></div><div id="app"></div><script>
+          let xp=+localStorage.xp||0,i=0,lessons=[["Hello, how are you?","Hola, ¿cómo estás?"],["My name is Manuel.","Mi nombre es Manuel."],["I want to learn English.","Quiero aprender inglés."],["Where are you from?","¿De dónde eres?"],["Thank you very much.","Muchas gracias."]];
+          function save(n){xp+=n;localStorage.xp=xp}
+          function speak(t,cb){words.innerHTML=t.split(' ').map(w=>'<span class="word">'+w+'</span>').join(' ');let u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.85;let s=document.querySelectorAll('.word');u.onboundary=e=>{let k=t.slice(0,e.charIndex).split(' ').length-1;s.forEach((x,j)=>x.classList.toggle('on',j==k))};u.onend=cb;speechSynthesis.speak(u)}
+          function listen(){const SR=window.SpeechRecognition||window.webkitSpeechRecognition;if(!SR){said.textContent='Micrófono no disponible en este WebView';return}let r=new SR();r.lang='en-US';r.onresult=e=>{said.textContent='Dijiste: '+e.results[0][0].transcript;save(10);i=(i+1)%lessons.length;setTimeout(()=>speak('Good! Repeat: '+lessons[i][0],listen),600)};r.onerror=()=>setTimeout(listen,1200);r.start()}
+          function speakMode(){home.style.display='none';app.innerHTML='<div style="font-size:110px">👩‍🏫</div><p id="words"></p><p id="said">Escuchando...</p><button onclick="location.reload()">Salir</button>';speak('Hi! I am your English instructor. Repeat after me: '+lessons[i][0],listen)}
+          function writeMode(){home.style.display='none';app.innerHTML='<h2>Escribe en inglés</h2><p>'+lessons[i][1]+'</p><input id="ans"><button onclick="check()">Revisar</button><p id="r"></p><button onclick="location.reload()">Volver</button>'}
+          function check(){let ok=ans.value.trim().toLowerCase()==lessons[i][0].toLowerCase();r.textContent=ok?'✅ Correcto +20 XP':'❌ Era: '+lessons[i][0];if(ok)save(20);i=(i+1)%lessons.length;setTimeout(writeMode,1600)}
+          function progress(){let L=['Cero','Principiante','Intermedio','Avanzado','Profesional','Nativo USA'],lv=Math.min(5,Math.floor(xp/200));home.style.display='none';app.innerHTML='<h2>'+L[lv]+'</h2><p>'+xp+' XP</p><div class="bar"><i style="width:'+Math.min(100,xp/10)+'%"></i></div><p>'+L.join(' → ')+'</p><button onclick="location.reload()">Volver</button>'}
+          </script></body></html>
+          EOF
       - run: npm install
       - run: npx cap add android
       - run: |
